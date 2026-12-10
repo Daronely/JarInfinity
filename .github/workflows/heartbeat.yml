@@ -1,0 +1,32 @@
+# JarInfinity heartbeat — one commit every 5 minutes.
+# 5 minutes is the shortest schedule GitHub Actions supports.
+name: Heartbeat
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+# the built-in ephemeral token is enough — no PAT is stored anywhere
+permissions:
+  contents: write
+
+# never pile up: one beat at a time, newest pending run wins
+concurrency:
+  group: heartbeat
+  cancel-in-progress: false
+
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Drop a commit into the jar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JAR_REPO: daronely/JarInfinity
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 5 \
+            "https://raw.githubusercontent.com/daronely/JarInfinity/main/bot.py" -o bot.py
+          python3 bot.py
